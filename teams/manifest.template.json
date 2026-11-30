@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "__APP_ID__",
+  "developer": {
+    "name": "Geert Baeke",
+    "websiteUrl": "https://baeke.info",
+    "privacyUrl": "https://baeke.info/about/",
+    "termsOfUseUrl": "https://baeke.info/about/"
+  },
+  "name": {
+    "short": "Expenses approver",
+    "full": "Expenses approver (Deep Agents demo)"
+  },
+  "description": {
+    "short": "Approve or reject expenses that an agent wants to book.",
+    "full": "A demo for human in the loop with LangChain Deep Agents. An agent books expenses in the background. When an expense needs approval, this bot sends you a card with Approve and Reject buttons."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#FFD500",
+  "bots": [
+    {
+      "botId": "__APP_ID__",
+      "scopes": ["personal"],
+      "supportsFiles": false,
+      "isNotificationOnly": false
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": []
+}

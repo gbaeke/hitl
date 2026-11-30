@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.env
+hitl.db*
+.ruff_cache/
+teams/build/
+teams/*.zip

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expenses · human in the loop</title>
+<style>
+@font-face { font-family: 'Lexend'; font-weight: 100 900; font-display: swap; src: url('/static/fonts/lexend-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson'; font-weight: 200 800; font-display: swap; src: url('/static/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2'); }
+:root {
+  --bg: #e8f4fb; --surface: #fff; --sunk: #d3e9f6; --text: #16222b; --ink: #0e1317; --muted: #3c5468;
+  --line: #a5cfe6; --accent: #ffd500; --mark: #fff1a8; --brick: #d62828; --ok: #1f7a3d;
+  --sans: 'Lexend', system-ui, sans-serif; --body: 'Atkinson', system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, button, label, .tag, .num { font-family: var(--sans); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+header { border-bottom: 3px solid var(--ink); }
+.bar { width: min(1320px, 100% - 32px); margin-inline: auto; display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.brand { font: 800 1.35rem/1 var(--sans); letter-spacing: -.05em; color: var(--ink); padding: .42em .6em .46em; border: 2px solid var(--ink); border-radius: 10px 10px 10px 0; background: var(--accent); }
+.brand span { color: var(--brick); }
+.sub { font: 500 .95rem var(--sans); color: var(--muted); }
+.bar .grow { flex: 1; }
+
+main { width: min(1320px, 100% - 32px); margin: 28px auto 64px; display: grid; grid-template-columns: 1.15fr 1fr .9fr; gap: 24px; align-items: start; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+section { min-width: 0; }
+.head { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; border-bottom: 3px solid var(--ink); margin-bottom: 16px; }
+.num { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 2px solid var(--ink); border-radius: 50%; background: var(--accent); font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+.head p { margin: 0 0 0 auto; font: 500 .82rem var(--sans); color: var(--muted); text-align: right; }
+
+.box { background: var(--surface); border: 2px solid var(--ink); border-radius: 10px; }
+button { font-weight: 600; font-size: .92rem; padding: 9px 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+button:hover { background: var(--sunk); }
+button.primary { background: var(--accent); }
+button.primary:hover { background: #ffe04d; }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { font: inherit; color: var(--text); width: 100%; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); }
+.empty { padding: 28px 18px; text-align: center; color: var(--muted); border: 2px dashed var(--line); border-radius: 10px; }
+
+/* 1 Chat */
+.chat { display: flex; flex-direction: column; height: 620px; }
+.messages { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 88%; padding: 9px 13px; border: 2px solid var(--ink); border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { align-self: flex-end; background: var(--mark); border-bottom-right-radius: 0; }
+.msg.agent { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 0; }
+.note { align-self: flex-start; display: flex; align-items: baseline; gap: 8px; font: 500 .84rem var(--sans); color: var(--muted); }
+.note::before { content: ''; width: 10px; height: 10px; flex: none; border: 2px solid var(--ink); border-radius: 3px; background: var(--ok); }
+.note.error::before { background: var(--brick); }
+.note.wait { color: var(--ink); padding: 8px 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); }
+.note.wait::before { background: var(--surface); }
+.note.busy::before { background: var(--line); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.chat form { display: flex; gap: 10px; padding: 12px; border-top: 2px solid var(--ink); }
+.hints { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.hints button { font-weight: 500; font-size: .8rem; padding: 5px 10px; border-radius: 999px; }
+
+/* 2 Approvals */
+.cards { display: flex; flex-direction: column; gap: 16px; }
+.card { padding: 16px; }
+.card .asked { margin: 0 0 12px; font-size: .9rem; color: var(--muted); }
+.card .asked b { color: var(--text); font-weight: 600; }
+.action { padding: 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--bg); margin-bottom: 12px; }
+.tag { display: inline-block; font-weight: 600; font-size: .78rem; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 6px; background: var(--surface); }
+.tag.delete { background: #ffd9d6; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.fields .wide { grid-column: 1 / -1; }
+label { display: block; font-weight: 500; font-size: .78rem; color: var(--muted); margin-bottom: 3px; }
+.fixed { margin: 10px 0 0; font-weight: 600; }
+.choice { display: flex; gap: 8px; margin-top: 12px; }
+.choice button { flex: 1; padding: 7px 10px; }
+.choice button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.reason { margin-top: 10px; }
+.card .send { display: flex; align-items: center; gap: 12px; }
+.card .send span { font-size: .84rem; color: var(--brick); }
+
+/* 3 Ledger */
+.ledger { overflow: hidden; }
+.row { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: baseline; padding: 11px 14px; border-bottom: 2px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .id { font: 600 .8rem var(--sans); color: var(--muted); }
+.row .what small { display: block; font: 500 .78rem var(--sans); color: var(--muted); }
+.row .amount { font: 700 1rem var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.total { display: flex; justify-content: space-between; padding: 12px 14px; background: var(--accent); border-top: 2px solid var(--ink); font: 700 1rem var(--sans); color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">expenses<span>.</span></div>
+    <div class="sub">A deep agent that asks before it books</div>
+    <div class="grow"></div>
+    <button id="new">New chat</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="head"><div class="num">1</div><h2>Ask the agent</h2><p>the employee</p></div>
+    <div class="box chat">
+      <div class="messages" id="messages"></div>
+      <div class="hints" id="hints"></div>
+      <form id="form">
+        <input id="text" placeholder="What did you spend?" autocomplete="off">
+        <button class="primary" id="send">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div class="num">2</div><h2>Approve</h2><p id="limit">the approver</p></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section>
+    <div class="head"><div class="num">3</div><h2>Ledger</h2><p>what really got booked</p></div>
+    <div id="ledger"></div>
+  </section>
+</main>
+
+<script>
+const HINTS = [
+  'Lunch with a customer, 45 euro',
+  'Train to Paris 320 euro and a taxi for 28 euro',
+  'Delete expense 1',
+];
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const api = async (path, body) => {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed');
+  return data;
+};
+const euro = (amount) => '€ ' + Number(amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ?thread=<id> opens a chat by its id, otherwise the browser remembers the last one
+let threadId = new URLSearchParams(location.search).get('thread') || localStorage.getItem('thread');
+let busy = false;
+let lastChat = '';
+let lastCards = '';
+
+// 1 Chat
+function drawChat(thread) {
+  const key = JSON.stringify(thread) + busy;
+  if (key === lastChat) return;
+  lastChat = key;
+  const box = $('messages');
+  box.replaceChildren();
+  if (!thread.messages.length && !busy) {
+    box.append(el('div', 'empty', 'Tell the agent what you spent. From 100 euro on, somebody has to approve it first.'));
+  }
+  for (const message of thread.messages) {
+    if (message.role === 'tool') box.append(el('div', 'note' + (message.status === 'error' ? ' error' : ''), message.text));
+    else box.append(el('div', 'msg ' + message.role, message.text));
+  }
+  if (thread.pending.length) {
+    const count = thread.pending.length;
+    box.append(el('div', 'note wait', `Paused: ${count} tool call${count > 1 ? 's' : ''} waiting for approval`));
+  }
+  if (busy) box.append(el('div', 'note busy', 'The agent is working…'));
+  box.scrollTop = box.scrollHeight;
+  $('text').disabled = $('send').disabled = busy || thread.pending.length > 0;
+  $('text').placeholder = thread.pending.length ? 'Waiting for the approver…' : 'What did you spend?';
+  for (const hint of $('hints').children) hint.disabled = $('send').disabled;
+}
+
+async function loadChat() {
+  if (!threadId) {
+    threadId = (await api('/api/threads', {})).id;
+    localStorage.setItem('thread', threadId);
+  }
+  drawChat(await api('/api/threads/' + threadId));
+}
+
+async function send(text) {
+  if (busy || !text.trim()) return;
+  busy = true;
+  $('text').value = '';
+  const thread = await api('/api/threads/' + threadId);
+  thread.messages.push({ role: 'user', text });
+  drawChat(thread);
+  try {
+    const result = await api(`/api/threads/${threadId}/messages`, { text });
+    busy = false;
+    drawChat(result);
+  } catch (error) {
+    busy = false;
+    thread.messages.push({ role: 'tool', status: 'error', text: error.message });
+    drawChat(thread);
+  }
+  refresh();
+}
+
+// 2 Approvals: one card per paused thread, one block per tool call in it
+function drawCards(items) {
+  const key = JSON.stringify(items);
+  if (key === lastCards || document.querySelector('#cards [data-dirty]')) return;
+  lastCards = key;
+  const cards = $('cards');
+  cards.replaceChildren();
+  if (!items.length) cards.append(el('div', 'empty', 'Nothing is waiting for you.'));
+  for (const item of items) cards.append(card(item));
+}
+
+function card(item) {
+  const box = el('div', 'box card');
+  const asked = el('p', 'asked', 'The employee asked: ');
+  asked.append(el('b', '', item.title));
+  box.append(asked);
+
+  const blocks = item.actions.map((action) => actionBlock(action, box));
+  blocks.forEach((block) => box.append(block.node));
+
+  const send = el('div', 'send');
+  const button = el('button', 'primary', 'Send decision' + (blocks.length > 1 ? 's' : ''));
+  const error = el('span');
+  send.append(button, error);
+  box.append(send);
+
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'The agent continues…';
+    try {
+      await api('/api/approvals/' + item.thread_id, { decisions: blocks.map((block) => block.decision()) });
+      box.removeAttribute('data-dirty');
+      lastCards = '';
+    } catch (problem) {
+      error.textContent = problem.message;
+      button.disabled = false;
+      button.textContent = 'Send decision' + (blocks.length > 1 ? 's' : '');
+    }
+    refresh();
+  };
+  return box;
+}
+
+function actionBlock(action, box) {
+  const node = el('div', 'action');
+  const dirty = () => box.setAttribute('data-dirty', '');
+  node.append(el('span', 'tag' + (action.name === 'delete_expense' ? ' delete' : ''), action.name));
+
+  // Editable arguments when the policy allows edit, plain text otherwise
+  const inputs = {};
+  if (action.allowed.includes('edit')) {
+    const fields = el('div', 'fields');
+    for (const [name, value] of Object.entries(action.args)) {
+      const wrap = el('div', name === 'description' ? 'wide' : '');
+      wrap.append(el('label', '', name));
+      let input;
+      if (name === 'category') {
+        input = el('select');
+        for (const option of ['travel', 'meals', 'hotel', 'other']) input.append(new Option(option, option));
+      } else {
+        input = el('input');
+        if (typeof value === 'number') { input.type = 'number'; input.step = '0.01'; }
+      }
+      input.value = value;
+      input.oninput = dirty;
+      inputs[name] = input;
+      wrap.append(input);
+      fields.append(wrap);
+    }
+    node.append(fields);
+  } else {
+    const text = Object.entries(action.args).map(([name, value]) => `${name}: ${value}`).join(', ');
+    node.append(el('p', 'fixed', text));
+  }
+
+  let choice = 'approve';
+  const choices = el('div', 'choice');
+  const approve = el('button', '', 'Approve');
+  const reject = el('button', '', 'Reject');
+  const reason = el('input', 'reason');
+  reason.placeholder = 'Why? The agent passes this on.';
+  reason.hidden = true;
+  reason.oninput = dirty;
+  const pick = (value) => {
+    choice = value;
+    approve.setAttribute('aria-pressed', value === 'approve');
+    reject.setAttribute('aria-pressed', value === 'reject');
+    reason.hidden = value !== 'reject';
+  };
+  approve.onclick = () => { pick('approve'); dirty(); };
+  reject.onclick = () => { pick('reject'); dirty(); reason.focus(); };
+  pick('approve');
+  choices.append(approve, reject);
+  node.append(choices, reason);
+
+  const decision = () => {
+    if (choice === 'reject') return { type: 'reject', reason: reason.value };
+    const args = {};
+    let changed = false;
+    for (const [name, input] of Object.entries(inputs)) {
+      args[name] = input.type === 'number' ? Number(input.value) : input.value;
+      if (args[name] !== action.args[name]) changed = true;
+    }
+    return changed ? { type: 'edit', args } : { type: 'approve' };
+  };
+  return { node, decision };
+}
+
+// 3 Ledger
+function drawLedger(data) {
+  $('limit').textContent = `the approver · from € ${data.limit}`;
+  const ledger = $('ledger');
+  ledger.replaceChildren();
+  if (!data.expenses.length) return ledger.append(el('div', 'empty', 'No expenses booked yet.'));
+  const box = el('div', 'box ledger');
+  let total = 0;
+  for (const expense of data.expenses) {
+    total += expense.amount;
+    const row = el('div', 'row');
+    const what = el('div', 'what', expense.description);
+    what.append(el('small', '', expense.category));
+    row.append(el('div', 'id', '#' + expense.id), what, el('div', 'amount', euro(expense.amount)));
+    box.append(row);
+  }
+  const sum = el('div', 'total');
+  sum.append(el('span', '', 'Total'), el('span', '', euro(total)));
+  box.append(sum);
+  ledger.append(box);
+}
+
+async function refresh() {
+  const [items, ledger] = await Promise.all([api('/api/approvals'), api('/api/expenses')]);
+  drawCards(items);
+  drawLedger(ledger);
+  if (!busy) await loadChat();
+}
+
+$('form').onsubmit = (event) => { event.preventDefault(); send($('text').value); };
+$('new').onclick = () => { localStorage.removeItem('thread'); history.replaceState(null, '', '/'); threadId = null; lastChat = ''; refresh(); };
+for (const hint of HINTS) {
+  const button = el('button', '', hint);
+  button.type = 'button';
+  button.onclick = () => send(hint);
+  $('hints').append(button);
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
